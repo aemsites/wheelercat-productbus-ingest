@@ -1,0 +1,17 @@
+{
+  "name": "wheelercat-productbus-ingest",
+  "version": "1.0.0",
+  "description": "Read a query-index.json feed of used equipment and ingest it into the Helix Product Bus.",
+  "type": "module",
+  "bin": {
+    "ingest": "./index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "dry-run": "node index.js --dry-run"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
