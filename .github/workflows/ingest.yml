@@ -1,0 +1,50 @@
+name: Ingest to Product Bus
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (map + preview, no writes)"
+        type: boolean
+        default: true
+      limit:
+        description: "Limit number of products (blank = all)"
+        type: string
+        default: ""
+  # Uncomment to run a daily live sync at 09:00 UTC.
+  # schedule:
+  #   - cron: "0 9 * * *"
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run ingest
+        env:
+          PRODUCT_BUS_API_KEY: ${{ secrets.PRODUCT_BUS_API_KEY }}
+          PRODUCT_BUS_ORG: ${{ secrets.PRODUCT_BUS_ORG }}
+          PRODUCT_BUS_SITE: ${{ secrets.PRODUCT_BUS_SITE }}
+          # Optional; defaults to https://api.adobecommerce.live when unset.
+          PRODUCT_BUS_BASE_URL: ${{ secrets.PRODUCT_BUS_BASE_URL }}
+        run: |
+          set -euo pipefail
+          ARGS=""
+          # Scheduled runs have empty inputs -> live full sync.
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          if [ -n "${{ inputs.limit }}" ]; then ARGS="$ARGS --limit ${{ inputs.limit }}"; fi
+          echo "Running: node index.js$ARGS"
+          node index.js $ARGS
+
+      - name: Upload dry-run output
+        if: ${{ inputs.dry_run == true && always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dry-run-output
+          path: dry-run-output.json
+          if-no-files-found: ignore
